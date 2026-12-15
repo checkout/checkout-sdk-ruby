@@ -15,10 +15,12 @@ module CheckoutSdk
       BANCONTACT = 'bancontact'
       BENEFIT = 'benefit'
       BIZUM = 'bizum'
+      BLIK = 'blik'
       CARD = 'card'
       DANA = 'dana'
       EPS = 'eps'
-      # @deprecated No longer part of the specification.
+      # @deprecated No longer part of the specification. There is no replacement. Will be removed in the next
+      #   major version.
       GIROPAY = 'giropay'
       GCASH = 'gcash'
       GOOGLEPAY = 'googlepay'
@@ -40,10 +42,12 @@ module CheckoutSdk
       # value.
       REMEMBER_ME = 'remember_me'
       SEPA = 'sepa'
-      # @deprecated No longer part of the specification.
+      # @deprecated No longer part of the specification. There is no replacement. Will be removed in the next
+      #   major version.
       SOFORT = 'sofort'
       STCPAY = 'stcpay'
       STORED_CARD = 'stored_card'
+      SWISH = 'swish'
       TABBY = 'tabby'
       TAMARA = 'tamara'
       TNG = 'tng'
