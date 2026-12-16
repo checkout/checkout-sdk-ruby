@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    checkout_sdk (2.8.2)
+    checkout_sdk (2.9.0)
       csv (>= 3.0)
       faraday (>= 2.0, < 3)
       faraday-follow_redirects (~> 0.5)
@@ -102,7 +102,7 @@ DEPENDENCIES
 
 CHECKSUMS
   ast (2.4.3) sha256=954615157c1d6a382bc27d690d973195e79db7f55e9765ac7c481c60bdb4d383
-  checkout_sdk (2.8.2)
+  checkout_sdk (2.9.0)
   childprocess (5.1.0) sha256=9a8d484be2fd4096a0e90a0cd3e449a05bc3aa33f8ac9e4d6dcef6ac1455b6ec
   csv (3.3.7) sha256=15a3f16f6628da8664d455eb634e7f22031bcf53044923caf56975109e71b9f8
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
