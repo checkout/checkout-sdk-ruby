@@ -44,14 +44,16 @@ RSpec.describe CheckoutSdk::StaticKeysSdkCredentials do
   end
 
   [
-    %w[a https://a.api.sandbox.checkout.com/],
-    %w[ab https://ab.api.sandbox.checkout.com/],
-    %w[abc https://abc.api.sandbox.checkout.com/],
-    %w[abc1 https://abc1.api.sandbox.checkout.com/],
-    %w[12345domain https://12345domain.api.sandbox.checkout.com/],
-    %w[pl-vkuhvk4v https://pl-vkuhvk4v.api.sandbox.checkout.com/],
-    %w[pl-abc123 https://pl-abc123.api.sandbox.checkout.com/]
-  ].each do |subdomain, expected_url|
+    %w[a https://a.api.sandbox.checkout.com/ https://a.access.sandbox.checkout.com/connect/token],
+    %w[ab https://ab.api.sandbox.checkout.com/ https://ab.access.sandbox.checkout.com/connect/token],
+    %w[abc https://abc.api.sandbox.checkout.com/ https://abc.access.sandbox.checkout.com/connect/token],
+    %w[abc1 https://abc1.api.sandbox.checkout.com/ https://abc1.access.sandbox.checkout.com/connect/token],
+    %w[12345domain https://12345domain.api.sandbox.checkout.com/
+       https://12345domain.access.sandbox.checkout.com/connect/token],
+    %w[pl-vkuhvk4v https://pl-vkuhvk4v.api.sandbox.checkout.com/
+       https://vkuhvk4v.access.sandbox.checkout.com/connect/token],
+    %w[pl-abc123 https://pl-abc123.api.sandbox.checkout.com/ https://abc123.access.sandbox.checkout.com/connect/token]
+  ].each do |subdomain, expected_url, expected_authorization_uri|
     it "should create configuration with subdomain #{subdomain}" do
       environment_subdomain = CheckoutSdk::EnvironmentSubdomain.new(CheckoutSdk::Environment.sandbox, subdomain)
 
@@ -68,7 +70,7 @@ RSpec.describe CheckoutSdk::StaticKeysSdkCredentials do
       expect(configuration.environment.base_uri).to eq(CheckoutSdk::Environment.sandbox.base_uri)
       expect(configuration.http_client).to eq(@http_client)
       expect(configuration.environment_subdomain.base_uri).to eq(expected_url)
-      expect(configuration.environment_subdomain.authorization_uri).to eq("https://#{subdomain}.access.sandbox.checkout.com/connect/token")
+      expect(configuration.environment_subdomain.authorization_uri).to eq(expected_authorization_uri)
     end
   end
 
@@ -99,5 +101,37 @@ RSpec.describe CheckoutSdk::StaticKeysSdkCredentials do
     expect(configuration.http_client).to eq(@http_client)
     expect(configuration.environment_subdomain.base_uri).to eq("https://#{subdomain}.api.checkout.com/")
     expect(configuration.environment_subdomain.authorization_uri).to eq("https://#{subdomain}.access.checkout.com/connect/token")
+  end
+
+  it 'should keep the Private Link prefix on the production API host only' do
+    subdomain = 'pl-vkuhvk4v'
+    environment_subdomain = CheckoutSdk::EnvironmentSubdomain.new(CheckoutSdk::Environment.production, subdomain)
+
+    configuration = CheckoutSdk::CheckoutConfiguration.new(
+      @credentials,
+      CheckoutSdk::Environment.production,
+      @http_client,
+      @multipart_http_client,
+      @logger,
+      environment_subdomain
+    )
+
+    expect(configuration.environment_subdomain.subdomain).to eq(subdomain)
+    expect(configuration.environment_subdomain.base_uri).to eq('https://pl-vkuhvk4v.api.checkout.com/')
+    expect(configuration.environment_subdomain.authorization_uri)
+      .to eq('https://vkuhvk4v.access.checkout.com/connect/token')
+  end
+
+  [
+    [:abc, 'https://abc.api.sandbox.checkout.com/', 'https://abc.access.sandbox.checkout.com/connect/token'],
+    [:'pl-abc', 'https://pl-abc.api.sandbox.checkout.com/', 'https://abc.access.sandbox.checkout.com/connect/token']
+  ].each do |subdomain, expected_url, expected_authorization_uri|
+    it "should accept the subdomain as a Symbol #{subdomain.inspect}" do
+      environment_subdomain = CheckoutSdk::EnvironmentSubdomain.new(CheckoutSdk::Environment.sandbox, subdomain)
+
+      expect(environment_subdomain.subdomain).to eq(subdomain)
+      expect(environment_subdomain.base_uri).to eq(expected_url)
+      expect(environment_subdomain.authorization_uri).to eq(expected_authorization_uri)
+    end
   end
 end

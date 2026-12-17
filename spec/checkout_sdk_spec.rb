@@ -211,6 +211,31 @@ RSpec.describe CheckoutSdk do
 
         expect(oauth_sdk.class).to eq(CheckoutSdk::CheckoutApi)
       end
+
+      [
+        [CheckoutSdk::Environment.sandbox, 'abc123', 'https://abc123.access.sandbox.checkout.com/connect/token'],
+        [CheckoutSdk::Environment.sandbox, 'pl-abc123', 'https://abc123.access.sandbox.checkout.com/connect/token'],
+        [CheckoutSdk::Environment.production, 'abc123', 'https://abc123.access.checkout.com/connect/token'],
+        [CheckoutSdk::Environment.production, 'pl-abc123', 'https://abc123.access.checkout.com/connect/token']
+      ].each do |environment, subdomain, expected_authorization_uri|
+        it "passes the token URI #{expected_authorization_uri} for subdomain #{subdomain}" do
+          credentials = instance_double(CheckoutSdk::OAuthSdkCredentials)
+          expect(CheckoutSdk::OAuthSdkCredentials).to receive(:new)
+            .with('client_id', 'client_secret', [CheckoutSdk::OAuthScopes::GATEWAY], anything,
+                  environment, anything, expected_authorization_uri)
+            .and_return(credentials)
+
+          oauth_sdk = CheckoutSdk.builder
+                                 .oauth
+                                 .with_client_credentials('client_id', 'client_secret')
+                                 .with_scopes([CheckoutSdk::OAuthScopes::GATEWAY])
+                                 .with_environment(environment)
+                                 .with_environment_subdomain(subdomain)
+                                 .build
+
+          expect(oauth_sdk.class).to eq(CheckoutSdk::CheckoutApi)
+        end
+      end
     end
 
     context 'when building oauth sdk with incorrect parameters' do
@@ -258,22 +283,24 @@ RSpec.describe CheckoutSdk do
         end.to raise_error(CheckoutSdk::CheckoutArgumentException)
       end
 
-      it 'raises an error when both authorization_uri and environment_subdomain are set' do
-        expect do
-          CheckoutSdk.builder
-                     .oauth
-                     .with_client_credentials(ENV['CHECKOUT_DEFAULT_OAUTH_CLIENT_ID'],
-                                              ENV['CHECKOUT_DEFAULT_OAUTH_CLIENT_SECRET'])
-                     .with_authorization_uri(CheckoutSdk::Environment.sandbox.authorization_uri)
-                     .with_scopes([CheckoutSdk::OAuthScopes::VAULT,
-                                   CheckoutSdk::OAuthScopes::GATEWAY])
-                     .with_environment(CheckoutSdk::Environment.sandbox)
-                     .with_environment_subdomain('12345domain')
-                     .build
-        end.to raise_error(CheckoutSdk::CheckoutArgumentException,
-                           'authorization_uri and environment_subdomain cannot both be set - the ' \
-                           'token endpoint is derived from your subdomain; combine authorization_uri ' \
-                           'with with_legacy_domain if you need a custom token host')
+      %w[12345domain pl-abc123].each do |subdomain|
+        it "raises an error when both authorization_uri and environment_subdomain #{subdomain} are set" do
+          expect do
+            CheckoutSdk.builder
+                       .oauth
+                       .with_client_credentials(ENV['CHECKOUT_DEFAULT_OAUTH_CLIENT_ID'],
+                                                ENV['CHECKOUT_DEFAULT_OAUTH_CLIENT_SECRET'])
+                       .with_authorization_uri(CheckoutSdk::Environment.sandbox.authorization_uri)
+                       .with_scopes([CheckoutSdk::OAuthScopes::VAULT,
+                                     CheckoutSdk::OAuthScopes::GATEWAY])
+                       .with_environment(CheckoutSdk::Environment.sandbox)
+                       .with_environment_subdomain(subdomain)
+                       .build
+          end.to raise_error(CheckoutSdk::CheckoutArgumentException,
+                             'authorization_uri and environment_subdomain cannot both be set - the ' \
+                             'token endpoint is derived from your subdomain; combine authorization_uri ' \
+                             'with with_legacy_domain if you need a custom token host')
+        end
       end
     end
   end

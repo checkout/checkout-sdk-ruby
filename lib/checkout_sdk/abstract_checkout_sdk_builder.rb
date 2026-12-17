@@ -39,6 +39,10 @@ module CheckoutSdk
       self
     end
 
+    # Sets the merchant-specific subdomain. The SDK prepends it to the API host and, for OAuth,
+    # to the token host. A Private Link `pl-` prefix applies to the API host only: the token
+    # request uses the subdomain without `pl-`.
+    #
     # @param [String, nil] subdomain
     def with_environment_subdomain(subdomain)
       @subdomain = subdomain
