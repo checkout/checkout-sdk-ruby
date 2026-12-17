@@ -211,6 +211,31 @@ RSpec.describe CheckoutSdk do
 
         expect(oauth_sdk.class).to eq(CheckoutSdk::CheckoutApi)
       end
+
+      [
+        [CheckoutSdk::Environment.sandbox, 'abc123', 'https://abc123.access.sandbox.checkout.com/connect/token'],
+        [CheckoutSdk::Environment.sandbox, 'pl-abc123', 'https://abc123.access.sandbox.checkout.com/connect/token'],
+        [CheckoutSdk::Environment.production, 'abc123', 'https://abc123.access.checkout.com/connect/token'],
+        [CheckoutSdk::Environment.production, 'pl-abc123', 'https://abc123.access.checkout.com/connect/token']
+      ].each do |environment, subdomain, expected_authorization_uri|
+        it "requests the token from #{expected_authorization_uri} for subdomain #{subdomain}" do
+          credentials = instance_double(CheckoutSdk::OAuthSdkCredentials)
+          expect(CheckoutSdk::OAuthSdkCredentials).to receive(:new)
+            .with('client_id', 'client_secret', [CheckoutSdk::OAuthScopes::GATEWAY], anything,
+                  environment, anything, expected_authorization_uri)
+            .and_return(credentials)
+
+          oauth_sdk = CheckoutSdk.builder
+                                 .oauth
+                                 .with_client_credentials('client_id', 'client_secret')
+                                 .with_scopes([CheckoutSdk::OAuthScopes::GATEWAY])
+                                 .with_environment(environment)
+                                 .with_environment_subdomain(subdomain)
+                                 .build
+
+          expect(oauth_sdk.class).to eq(CheckoutSdk::CheckoutApi)
+        end
+      end
     end
 
     context 'when building oauth sdk with incorrect parameters' do
