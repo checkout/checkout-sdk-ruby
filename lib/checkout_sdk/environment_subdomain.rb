@@ -14,18 +14,20 @@ module CheckoutSdk
   # @!attribute environment
   #   @return [Environment]
   # @!attribute subdomain
-  #   @return [String] The subdomain as given.
+  #   @return [String, Symbol] The subdomain as given.
   class EnvironmentSubdomain
     attr_reader :base_uri, :authorization_uri, :environment, :subdomain
 
     # Prefix of a Private Link subdomain. Private Link covers the API host only.
     PRIVATE_LINK_PREFIX = 'pl-'
-    private_constant :PRIVATE_LINK_PREFIX
+    # Valid subdomain: an optional Private Link prefix followed by lowercase letters and digits.
+    SUBDOMAIN_PATTERN = /\A(?:#{Regexp.escape(PRIVATE_LINK_PREFIX)})?[a-z0-9]+\z/.freeze
+    private_constant :PRIVATE_LINK_PREFIX, :SUBDOMAIN_PATTERN
 
     # Initializes the EnvironmentSubdomain with the given environment and subdomain.
     #
     # @param environment [Environment] The environment object which should have a base_uri method.
-    # @param subdomain [String] The subdomain to prepend to the environment's API host, as given,
+    # @param subdomain [String, Symbol] The subdomain to prepend to the environment's API host, as given,
     #   and to its OAuth token host without a Private Link `pl-` prefix.
     # @raise [CheckoutArgumentException] If the subdomain is not a valid merchant-specific
     #   subdomain.
@@ -43,20 +45,20 @@ module CheckoutSdk
     # The subdomain is validated as given, before any Private Link prefix is removed.
     #
     # @param original_url [String] The original URL to transform.
-    # @param subdomain [String] The subdomain to prepend to the host.
+    # @param subdomain [String, Symbol] The subdomain to prepend to the host.
     # @param strip_private_link [Boolean] Whether to prepend the subdomain without its `pl-` prefix.
     # @return [String] The transformed URL with subdomain.
     # @raise [CheckoutArgumentException] If the subdomain is not a valid merchant-specific
     #   subdomain.
     def create_url_with_subdomain(original_url, subdomain, strip_private_link: false)
-      unless subdomain =~ /\A(?:pl-)?[a-z0-9]+\z/
+      unless subdomain =~ SUBDOMAIN_PATTERN
         raise CheckoutArgumentException,
               'invalid environment subdomain - provide your merchant-specific subdomain, ' \
               'typically your client ID excluding the cli_ prefix (see ' \
               'https://api-reference.checkout.com/#section/Base-URLs)'
       end
 
-      host_subdomain = strip_private_link ? subdomain.delete_prefix(PRIVATE_LINK_PREFIX) : subdomain
+      host_subdomain = strip_private_link ? subdomain.to_s.delete_prefix(PRIVATE_LINK_PREFIX) : subdomain
       url_parts = URI.parse(original_url)
       new_host = "#{host_subdomain}.#{url_parts.host}"
 

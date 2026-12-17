@@ -103,12 +103,31 @@ RSpec.describe CheckoutSdk::StaticKeysSdkCredentials do
     expect(configuration.environment_subdomain.authorization_uri).to eq("https://#{subdomain}.access.checkout.com/connect/token")
   end
 
+  it 'should keep the Private Link prefix on the production API host only' do
+    subdomain = 'pl-vkuhvk4v'
+    environment_subdomain = CheckoutSdk::EnvironmentSubdomain.new(CheckoutSdk::Environment.production, subdomain)
+
+    configuration = CheckoutSdk::CheckoutConfiguration.new(
+      @credentials,
+      CheckoutSdk::Environment.production,
+      @http_client,
+      @multipart_http_client,
+      @logger,
+      environment_subdomain
+    )
+
+    expect(configuration.environment_subdomain.subdomain).to eq(subdomain)
+    expect(configuration.environment_subdomain.base_uri).to eq('https://pl-vkuhvk4v.api.checkout.com/')
+    expect(configuration.environment_subdomain.authorization_uri)
+      .to eq('https://vkuhvk4v.access.checkout.com/connect/token')
+  end
+
   [
-    %w[vkuhvk4v https://vkuhvk4v.api.checkout.com/ https://vkuhvk4v.access.checkout.com/connect/token],
-    %w[pl-vkuhvk4v https://pl-vkuhvk4v.api.checkout.com/ https://vkuhvk4v.access.checkout.com/connect/token]
+    [:abc, 'https://abc.api.sandbox.checkout.com/', 'https://abc.access.sandbox.checkout.com/connect/token'],
+    [:'pl-abc', 'https://pl-abc.api.sandbox.checkout.com/', 'https://abc.access.sandbox.checkout.com/connect/token']
   ].each do |subdomain, expected_url, expected_authorization_uri|
-    it "should keep the Private Link prefix on the production API host only for subdomain #{subdomain}" do
-      environment_subdomain = CheckoutSdk::EnvironmentSubdomain.new(CheckoutSdk::Environment.production, subdomain)
+    it "should accept the subdomain as a Symbol #{subdomain.inspect}" do
+      environment_subdomain = CheckoutSdk::EnvironmentSubdomain.new(CheckoutSdk::Environment.sandbox, subdomain)
 
       expect(environment_subdomain.subdomain).to eq(subdomain)
       expect(environment_subdomain.base_uri).to eq(expected_url)
