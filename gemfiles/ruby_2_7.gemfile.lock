@@ -1,7 +1,7 @@
 PATH
   remote: ..
   specs:
-    checkout_sdk (2.9.0)
+    checkout_sdk (2.9.1)
       csv (>= 3.0)
       faraday (>= 2.0, < 3)
       faraday-follow_redirects (~> 0.5)
